@@ -7,7 +7,7 @@
 A Python library to analyze, compare, search, and secure files and folders.
 It only relies on the standard library.
 
-> **Status:** early development. Analysis, comparison, search, search and security features are available;
+> **Status:** early development. Analysis, comparison, search, and security features are available;
 > the API may still change.
 
 ## Features
@@ -103,6 +103,7 @@ When `display=True`, differences are displayed using the following symbols:
 - `+`: added file
 - `-`: deleted file
 - `~`: modified file
+
 ### Search
 
 The `arcane.search` module provides functions to search files by extension
