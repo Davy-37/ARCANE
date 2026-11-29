@@ -1,12 +1,12 @@
 from pathlib import Path
 
 
-def find_added_files(path_old_folder, path_new_folder, display=False):
+def find_added_files(path_old_folder, path_new_folder, display=False, recursive=False):
     """
     Identify files present in the new folder but not in the old folder.
 
-    Only files directly contained in the folders are compared.
-    Subdirectories are ignored.
+    By default, only files directly contained in the folders are compared.
+    If recursive is True, files in subdirectories are also compared.
 
     Parameters
     ----------
@@ -17,11 +17,14 @@ def find_added_files(path_old_folder, path_new_folder, display=False):
     display : bool, optional
         If True, display the added files.
         Default is False.
+    recursive : bool, optional
+        If True, include files located in subdirectories.
+        Default is False.
 
     Returns
     -------
     list of str
-        Names of added files, sorted alphabetically.
+        Relative paths of added files, sorted alphabetically.
 
     Raises
     ------
@@ -43,13 +46,22 @@ def find_added_files(path_old_folder, path_new_folder, display=False):
     old_set = set()
     new_set = set()
 
-    for file in old_folder.iterdir():
-        if file.is_file():
-            old_set.add(file.name)
+    if recursive:
+        for file in old_folder.rglob("*"):
+            if file.is_file():
+                old_set.add(file.relative_to(old_folder).as_posix())
 
-    for file in new_folder.iterdir():
-        if file.is_file():
-            new_set.add(file.name)
+        for file in new_folder.rglob("*"):
+            if file.is_file():
+                new_set.add(file.relative_to(new_folder).as_posix())
+    else:
+        for file in old_folder.iterdir():
+            if file.is_file():
+                old_set.add(file.name)
+
+        for file in new_folder.iterdir():
+            if file.is_file():
+                new_set.add(file.name)
 
     diff = new_set - old_set
     result = sorted(diff)
