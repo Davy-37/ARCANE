@@ -91,8 +91,14 @@ result = compare_folders(old_folder, new_folder, display=True)
 
 # Compare only added and modified files
 partial_result = compare_folders(old_folder, new_folder, deleted=False)
-```
 
+# Detect added files recursively
+recursive_added = find_added_files(old_folder, new_folder, recursive=True)
+
+# Compare folders recursively
+recursive_result = compare_folders(old_folder, new_folder, recursive=True)
+
+```
 For example, a complete comparison may return:
 
 ```python
@@ -102,6 +108,18 @@ For example, a complete comparison may return:
     "modified": ["document.txt"],
 }
 ```
+
+When `recursive=True`, a comparison may return:
+
+```python
+{
+    "added": ["documents/new.txt"],
+    "deleted": ["archives/removed.txt"],
+    "modified": ["documents/reports/document.txt"],
+}
+```
+
+Relative paths use forward slashes (`/`) across operating systems.
 
 When `display=True`, differences are displayed using the following symbols:
 
