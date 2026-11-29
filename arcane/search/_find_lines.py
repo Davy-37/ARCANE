@@ -33,8 +33,10 @@ def find_lines(
 
     Raises
     ------
+    TypeError
+        If the keyword is not a string.
     ValueError
-        If the keyword is empty.
+        If the keyword is blank.
     OSError
         If the file cannot be opened or read.
     """

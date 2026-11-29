@@ -23,8 +23,9 @@ project adheres to [Semantic Versioning](https://semver.org/).
 - `arcane.search.by_extension()` to find files matching one or more extensions
   in a directory, with optional recursive search.
 - `contains_word()`, `find_lines()`, `count_occurrences()`, `get_context()`
-  and `search_in_folder()` to search text files by keyword, with case and
-  whole-word options, contextual lines, and optional extension filtering.
+  and `search_word()` to search text files by keyword, with case and
+  whole-word options, contextual lines, sorted results, optional extension
+  filtering, opt-in recursion, and customizable result display.
 - Pre-commit with Black, Ruff and file checks.
 - Issue and pull request templates, and a contributing guide.
 - A README describing the features, the installation and a usage example.
