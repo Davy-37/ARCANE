@@ -7,7 +7,6 @@ from ._find_lines import find_lines
 from ._get_context import get_context
 from ._search_word import search_word
 
-
 __all__ = [
     "by_extension",
     "contains_word",
