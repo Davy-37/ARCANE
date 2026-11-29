@@ -2,13 +2,15 @@ import hashlib
 from pathlib import Path
 
 
-def find_modified_files(path_old_folder, path_new_folder, display=False):
+def find_modified_files(
+    path_old_folder, path_new_folder, display=False, recursive=False
+):
     """
-    Identify files with the same name but different contents.
+    Identify files with the same relative path but different contents.
 
     File contents are compared using SHA-256 hashes.
-    Only files directly contained in the folders are compared.
-    Subdirectories are ignored.
+    By default, only files directly contained in the folders are compared.
+    If recursive is True, files in subdirectories are also compared.
 
     Parameters
     ----------
@@ -19,11 +21,14 @@ def find_modified_files(path_old_folder, path_new_folder, display=False):
     display : bool, optional
         If True, display the modified files.
         Default is False.
+    recursive : bool, optional
+        If True, include files located in subdirectories.
+        Default is False.
 
     Returns
     -------
     list of str
-        Names of modified files, sorted alphabetically.
+        Relative paths of modified files, sorted alphabetically.
 
     Raises
     ------
@@ -45,13 +50,22 @@ def find_modified_files(path_old_folder, path_new_folder, display=False):
     old_set = set()
     new_set = set()
 
-    for file in old_folder.iterdir():
-        if file.is_file():
-            old_set.add(file.name)
+    if recursive:
+        for file in old_folder.rglob("*"):
+            if file.is_file():
+                old_set.add(file.relative_to(old_folder).as_posix())
 
-    for file in new_folder.iterdir():
-        if file.is_file():
-            new_set.add(file.name)
+        for file in new_folder.rglob("*"):
+            if file.is_file():
+                new_set.add(file.relative_to(new_folder).as_posix())
+    else:
+        for file in old_folder.iterdir():
+            if file.is_file():
+                old_set.add(file.name)
+
+        for file in new_folder.iterdir():
+            if file.is_file():
+                new_set.add(file.name)
 
     common_files = set.intersection(old_set, new_set)
 
