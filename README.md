@@ -49,12 +49,17 @@ and detect added, deleted and modified files.
 |---|---|
 | `find_added_files()` | Identify files present in the new folder but not in the old folder |
 | `find_deleted_files()` | Identify files present in the old folder but not in the new folder |
-| `find_modified_files()` | Identify files with the same name but different contents using SHA-256 |
+| `find_modified_files()` | Identify files with the same relative path but different contents using SHA-256 |
 | `compare_folders()` | Combine the three comparison operations |
 
-- Only files directly contained in the folders are compared.
-  Subdirectories are ignored.
-- Individual comparison functions return sorted lists of filenames.
+- By default, only files directly contained in the folders are compared.
+- All comparison functions support the optional `recursive` parameter
+  (default: `False`).
+- When `recursive=True`, files in nested subdirectories are also compared.
+- Relative paths are used to distinguish files with identical names
+  in different subdirectories.
+- Individual comparison functions return alphabetically sorted lists
+  of relative file paths.
 - `compare_folders()` returns a dictionary containing the selected
   comparison results.
 - Comparisons can be enabled or disabled using the `added`, `deleted`
