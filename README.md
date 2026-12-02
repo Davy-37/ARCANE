@@ -205,7 +205,13 @@ Invalid file paths raise appropriate exceptions, such as `FileNotFoundError` or 
 
 ## Installation
 
-Install from the repository:
+Install from PyPI:
+
+```bash
+pip install arcane-filetools
+```
+
+Alternatively, install directly from the repository:
 
 ```bash
 pip install git+https://github.com/Davy-37/ARCANE.git

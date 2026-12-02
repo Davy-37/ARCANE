@@ -7,6 +7,8 @@ project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.1.0] - 2026-12-01
+
 ### Added
 - The `arcane` package, with `arcane.__version__` read from the package
   metadata, and the `analysis`, `comparison`, `search` and `security`
