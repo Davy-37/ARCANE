@@ -320,11 +320,11 @@ The original hash can be stored as a reference for future integrity checks.
 
 Contributions, bug reports, and suggestions are welcome. `main` is protected:
 every change goes through a pull request linked to an issue. See
-[CONTRIBUTING.md](CONTRIBUTING.md) for the workflow.
+[CONTRIBUTING.md](https://github.com/Davy-37/ARCANE/blob/main/CONTRIBUTING.md) for the workflow.
 
 ## License
 
-Distributed under the MIT License. See [LICENSE](LICENSE) for details.
+Distributed under the MIT License. See [LICENSE](https://github.com/Davy-37/ARCANE/blob/main/LICENSE) for details.
 
 ## Authors
 
