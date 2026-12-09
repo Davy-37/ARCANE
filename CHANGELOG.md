@@ -7,6 +7,8 @@ project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.1.0] - 2026-12-09
+
 ### Added
 - The `arcane` package, with `arcane.__version__` read from the package
   metadata, and the `analysis`, `comparison`, `search` and `security`
@@ -18,6 +20,9 @@ project adheres to [Semantic Versioning](https://semver.org/).
 - `duplicates()` to detect files with identical SHA-256 hashes in a folder,
   display duplicate groups, and optionally remove duplicates while keeping one
   copy of each file.
+- `find_added_files()`, `find_deleted_files()`, `find_modified_files()`
+  and `compare_folders()` to detect added, deleted and modified files
+  between directories.
 - `sha256()` to compute the SHA-256 hash of a file, and
   `verify_file_integrity()` to check whether a file was modified.
 - `arcane.search.by_extension()` to find files matching one or more extensions
