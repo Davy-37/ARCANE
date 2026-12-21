@@ -22,8 +22,12 @@ project adheres to [Semantic Versioning](https://semver.org/).
   and `compare_folders()` to detect added, deleted and modified files
   between folders, with optional display.
 - Optional recursive folder comparison through the `recursive` parameter
-  in all comparison functions, using relative file paths while preserving
-  the default non-recursive behavior.
+  in comparison functions, using relative file paths while preserving
+  the default non-recursive behavior for added, deleted and modified
+  file detection and global folder comparison.
+- `find_moved_files()` to detect moved or renamed files using SHA-256
+  hashes, with recursive comparison enabled by default, sorted relative
+  path pairs, optional display and handling of ambiguous duplicate matches.
 - `sha256()` to compute the SHA-256 hash of a file, and
   `verify_file_integrity()` to check whether a file was modified.
 - `arcane.search.by_extension()` to find files matching one or more extensions
@@ -34,3 +38,8 @@ project adheres to [Semantic Versioning](https://semver.org/).
 - Pre-commit with Black, Ruff and file checks.
 - Issue and pull request templates, and a contributing guide.
 - A README describing the features, the installation and a usage example.
+
+### Changed
+- `compare_folders()` now includes moved file detection by default and
+  excludes detected moves from added and deleted results. The new
+  `moved` parameter allows this behavior to be disabled.
