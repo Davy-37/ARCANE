@@ -218,12 +218,13 @@ as distinct nodes connected by parent-child edges.
 | `show_type` | `bool` | Display directory types and file extensions (default: `False`) |
 | `show_file_count` | `bool` | Display the total file count of each directory subtree (default: `False`) |
 | `max_depth` | `int` or `None` | Maximum displayed depth, with the root at depth zero (default: `None`) |
+| `show_files` | `bool` | Display files as well as directories (default: `True`) |
 
 - The function returns the path of the generated SVG file.
 - Empty directories are represented by a node. Invalid directories raise
   `FileNotFoundError` or `NotADirectoryError`.
 - Directory statistics include all descendants, even when the displayed depth
-  is limited.
+  is limited or files are hidden with `show_files=False`.
 - Symbolic links and special filesystem entries are ignored.
 - An existing destination SVG inside the directory is excluded from the graph.
 - The output parent directory must exist. An existing destination file is overwritten.
@@ -243,6 +244,15 @@ svg = visualize_tree(
     max_depth=3,
 )
 print(svg)
+
+# Show only directories while keeping file statistics
+visualize_tree(
+    "documents",
+    "folders.svg",
+    show_files=False,
+    show_size=True,
+    show_file_count=True,
+)
 ```
 
 Open the generated SVG in a web browser or vector image viewer.

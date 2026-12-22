@@ -20,14 +20,16 @@ class _Node:
 def _xml_text(value: str) -> str:
     """Replace characters that XML 1.0 does not allow."""
     sanitized = "".join(
-        char
-        if (
-            char in "\t\n\r"
-            or 0x20 <= ord(char) <= 0xD7FF
-            or 0xE000 <= ord(char) <= 0xFFFD
-            or 0x10000 <= ord(char) <= 0x10FFFF
+        (
+            char
+            if (
+                char in "\t\n\r"
+                or 0x20 <= ord(char) <= 0xD7FF
+                or 0xE000 <= ord(char) <= 0xFFFD
+                or 0x10000 <= ord(char) <= 0x10FFFF
+            )
+            else "\ufffd"
         )
-        else "\ufffd"
         for char in value
     )
     return sanitized.replace("\n", " ").replace("\r", " ").replace("\t", " ")
@@ -105,12 +107,14 @@ def _render_svg(
     show_size: bool,
     show_type: bool,
     show_file_count: bool,
+    show_files: bool,
 ) -> None:
     """Draw the visible nodes and parent-child edges and write the SVG."""
     visible = [
         (index, node)
         for index, node in enumerate(nodes)
-        if max_depth is None or node.depth <= max_depth
+        if (max_depth is None or node.depth <= max_depth)
+        and (show_files or node.directory)
     ]
     labels = {
         index: _node_label(node, show_size, show_type, show_file_count)
@@ -198,6 +202,7 @@ def visualize_tree(
     show_type: bool = False,
     show_file_count: bool = False,
     max_depth: int | None = None,
+    show_files: bool = True,
 ) -> Path:
     """
     Export a hierarchical graph of a directory to an SVG file.
@@ -219,6 +224,9 @@ def visualize_tree(
         Maximum displayed depth, with the root at depth zero.
         None displays the complete hierarchy. Statistics, when requested,
         include descendants beyond the displayed depth.
+    show_files : bool
+        Include file nodes (default: True). If False, display directories
+        only. Hidden files still contribute to directory statistics.
 
     Returns
     -------
@@ -269,5 +277,7 @@ def visualize_tree(
     nodes = _collect_nodes(
         root.resolve(), output.resolve(), max_depth, show_size, show_file_count
     )
-    _render_svg(nodes, output, max_depth, show_size, show_type, show_file_count)
+    _render_svg(
+        nodes, output, max_depth, show_size, show_type, show_file_count, show_files
+    )
     return output

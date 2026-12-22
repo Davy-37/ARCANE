@@ -49,9 +49,7 @@ class TestVisualizeTree(TestCase):
         self._sample_tree()
         svg = self._render()
         groups = [
-            group
-            for group in svg.findall(".//svg:g", NS)
-            if group.get("data-kind")
+            group for group in svg.findall(".//svg:g", NS) if group.get("data-kind")
         ]
         self.assertEqual(
             [group.get("data-kind") for group in groups],
@@ -156,3 +154,39 @@ class TestVisualizeTree(TestCase):
         except (OSError, NotImplementedError):
             self.skipTest("Symbolic links are not available")
         self.assertEqual(self._labels(self._render()), ["documents"])
+
+    def test_show_files_false_displays_only_directories(self):
+        self._sample_tree()
+        svg = self._render(show_files=False, show_type=True)
+        self.assertEqual(
+            self._labels(svg), ["documents | Directory", "sub | Directory"]
+        )
+        self.assertEqual(svg.findall(".//svg:g[@data-kind='file']", NS), [])
+        edges = svg.findall(".//svg:path", NS)
+        self.assertEqual(
+            [(edge.get("data-parent"), edge.get("data-child")) for edge in edges],
+            [("0", "1")],
+        )
+
+    def test_hidden_files_contribute_to_directory_statistics(self):
+        self._sample_tree()
+        svg = self._render(show_files=False, show_size=True, show_file_count=True)
+        self.assertEqual(
+            self._labels(svg),
+            ["documents | 5 B | 2 file(s)", "sub | 3 B | 1 file(s)"],
+        )
+
+    def test_show_files_false_with_depth_limit(self):
+        sub = self._sample_tree()
+        (sub / "deep").mkdir()
+        (sub / "deep" / "hidden.txt").write_bytes(b"f")
+        svg = self._render(show_files=False, max_depth=1, show_file_count=True)
+        self.assertEqual(
+            self._labels(svg),
+            ["documents | 3 file(s)", "sub | 2 file(s)"],
+        )
+
+    def test_show_files_true_matches_default(self):
+        self._sample_tree()
+        expected = self._labels(self._render())
+        self.assertEqual(self._labels(self._render(show_files=True)), expected)
