@@ -7,6 +7,10 @@ project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+- `visualize_tree()` in `arcane.visualization` to export directory trees as SVG
+  graphs, with optional file sizes, types, subtree statistics and maximum depth.
+
 ## [0.1.0] - 2026-12-09
 
 ### Added
