@@ -7,6 +7,11 @@ project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+- Optional recursive folder comparison through the `recursive` parameter
+  in all comparison functions, using relative file paths while preserving
+  the default non-recursive behavior.
+
 ## [0.1.0] - 2026-12-09
 
 ### Added
