@@ -38,8 +38,10 @@ def get_context(
 
     Raises
     ------
+    TypeError
+        If the keyword is not a string.
     ValueError
-        If the keyword is empty or lines_around is negative.
+        If the keyword is blank or lines_around is negative.
     OSError
         If the file cannot be opened or read.
     """

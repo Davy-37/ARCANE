@@ -7,7 +7,7 @@
 A Python library to analyze, compare, search, and secure files and folders.
 It only relies on the standard library.
 
-> **Status:** early development. Analysis, comparison, search and security features are available;
+> **Status:** early development. Analysis, comparison, search, and security features are available;
 > the API may still change.
 
 ## Features
@@ -105,21 +105,11 @@ partial_result = compare_folders(
 )
 
 # Detect added files recursively
-recursive_added = find_added_files(
-    old_folder, new_folder, recursive=True
-)
+recursive_added = find_added_files(old_folder, new_folder, recursive=True)
 
 # Compare folders recursively
-recursive_result = compare_folders(
-    old_folder, new_folder, recursive=True
-)
-
-# Compare folders without moved file detection
-result_without_moves = compare_folders(
-    old_folder, new_folder, moved=False
-)
+recursive_result = compare_folders(old_folder, new_folder, recursive=True)
 ```
-
 For example, a complete comparison may return:
 
 ```python
@@ -130,6 +120,7 @@ For example, a complete comparison may return:
     "moved": [("report.txt", "renamed_report.txt")],
 }
 ```
+Relative paths use forward slashes (`/`) across operating systems.
 
 When `recursive=True`, a comparison may return:
 
@@ -139,13 +130,11 @@ When `recursive=True`, a comparison may return:
     "deleted": ["archives/removed.txt"],
     "modified": ["documents/reports/document.txt"],
     "moved": [
-        ("report.txt", "archives/report.txt"),
         ("images/photo.jpg", "backup/photo.jpg"),
+        ("report.txt", "archives/report.txt"),
     ],
 }
 ```
-
-Relative paths use forward slashes (`/`) across operating systems.
 
 When `display=True`, differences are displayed using the following symbols:
 
@@ -166,7 +155,7 @@ or by literal words and phrases in their contents.
 | `find_lines()` | Return matching line numbers and contents |
 | `count_occurrences()` | Count non-overlapping occurrences |
 | `get_context()` | Return matching lines and their surrounding context |
-| `search_in_folder()` | Find files containing a keyword, with optional extension filtering |
+| `search_word()` | Find files containing a keyword, with optional extension filtering |
 
 #### Search by extension
 
@@ -210,18 +199,36 @@ print(files)
 Text searches are case-insensitive by default and support `whole_word=True`
 for word-boundary matching. Files are read line by line as UTF-8, ignoring
 invalid bytes. This is a plain-text search, not a PDF or Office document parser.
-Empty keywords raise `ValueError`; invalid directories return an empty list.
-File access errors are propagated. Directory searches are recursive by default.
+
+Blank keywords raise `ValueError`; non-string keywords raise `TypeError`.
+Invalid directories return an empty list and file access errors are propagated.
+
+Keyword searches only include direct files by default; use `recursive=True`
+to include subdirectories. Matching paths are returned in sorted order.
+
+Use `display=True` to print paths, with optional `show_occurrences=True`
+and `show_lines=True` for details.
 
 **Example:**
 
 ```python
-from arcane.search import count_occurrences, find_lines, search_in_folder
+from arcane.search import count_occurrences, find_lines, search_word
 
-files = search_in_folder("documents", "python", extensions=["txt", "md"])
+files = search_word("documents", "python", extensions=["txt", "md"])
+
 for file in files:
     print(file, count_occurrences(file, "python"))
     print(find_lines(file, "python"))
+
+# Display detailed results, including subdirectories
+search_word(
+    "documents",
+    "python",
+    recursive=True,
+    display=True,
+    show_occurrences=True,
+    show_lines=True,
+)
 ```
 
 ### Security
@@ -237,7 +244,13 @@ Invalid file paths raise appropriate exceptions, such as `FileNotFoundError` or 
 
 ## Installation
 
-Install from the repository:
+Install from PyPI:
+
+```bash
+pip install arcane-filetools
+```
+
+Alternatively, install directly from the repository:
 
 ```bash
 pip install git+https://github.com/Davy-37/ARCANE.git
@@ -346,11 +359,11 @@ The original hash can be stored as a reference for future integrity checks.
 
 Contributions, bug reports, and suggestions are welcome. `main` is protected:
 every change goes through a pull request linked to an issue. See
-[CONTRIBUTING.md](CONTRIBUTING.md) for the workflow.
+[CONTRIBUTING.md](https://github.com/Davy-37/ARCANE/blob/main/CONTRIBUTING.md) for the workflow.
 
 ## License
 
-Distributed under the MIT License. See [LICENSE](LICENSE) for details.
+Distributed under the MIT License. See [LICENSE](https://github.com/Davy-37/ARCANE/blob/main/LICENSE) for details.
 
 ## Authors
 

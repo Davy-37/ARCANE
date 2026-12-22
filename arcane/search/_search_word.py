@@ -4,16 +4,21 @@ from pathlib import Path
 from typing import List, Optional, Union
 
 from ._build_pattern import _build_pattern
+from ._count_occurrences import count_occurrences
 from ._extension import by_extension
+from ._find_lines import find_lines
 
 
-def search_in_folder(
+def search_word(
     folder_path: Union[str, Path],
     keyword: str,
     extensions: Optional[Union[str, List[str]]] = None,
-    recursive: bool = True,
+    recursive: bool = False,
     ignore_case: bool = True,
     whole_word: bool = False,
+    display: bool = False,
+    show_occurrences: bool = False,
+    show_lines: bool = False,
 ) -> List[Path]:
     """
     Find files containing a keyword in a directory.
@@ -28,21 +33,29 @@ def search_in_folder(
         Extensions to filter by, or None to search all files.
         An empty extension filter also searches all files.
     recursive : bool
-        Whether to include nested directories.
+        Whether to include nested directories (default: False).
     ignore_case : bool
         Whether to ignore case.
     whole_word : bool
         Whether to require word boundaries.
+    display : bool
+        Whether to print matching file paths (default: False).
+    show_occurrences : bool
+        Print occurrence counts when display is True.
+    show_lines : bool
+        Print matching line numbers and text when display is True.
 
     Returns
     -------
     List[Path]
-        Paths of matching files, or an empty list for an invalid directory.
+        Sorted paths of matching files, or an empty list for an invalid directory.
 
     Raises
     ------
+    TypeError
+        If the keyword is not a string.
     ValueError
-        If the keyword is empty.
+        If the keyword is blank.
     OSError
         If a candidate file cannot be opened or read.
     """
@@ -63,4 +76,14 @@ def search_in_folder(
             if any(pattern.search(line) for line in file):
                 matching_files.append(path)
 
-    return matching_files
+    if display:
+        for path in sorted(matching_files):
+            print(path)
+            if show_occurrences:
+                occurrences = count_occurrences(path, keyword, ignore_case, whole_word)
+                print(f"Occurrences: {occurrences}")
+            if show_lines:
+                for number, line in find_lines(path, keyword, ignore_case, whole_word):
+                    print(f"{number}: {line}")
+
+    return sorted(matching_files)

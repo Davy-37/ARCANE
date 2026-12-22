@@ -1,95 +1,9 @@
 import pytest
 
-from arcane.search import (
-    contains_word,
-    count_occurrences,
-    find_lines,
-    get_context,
-    search_in_folder,
-)
+from arcane.search import search_word
 
 
-@pytest.mark.parametrize(
-    ("content", "keyword", "options", "expected"),
-    [
-        ("A quick FOX", "fox", {}, True),
-        ("A quick FOX", "fox", {"ignore_case": False}, False),
-        ("the foxes", "fox", {"whole_word": True}, False),
-        ("the fox!", "fox", {"whole_word": True}, True),
-        ("a.b", "a.b", {}, True),
-        ("axb", "a.b", {}, False),
-        ("", "fox", {}, False),
-    ],
-)
-def test_contains_word_options(tmp_path, content, keyword, options, expected):
-    path = tmp_path / "sample.txt"
-    path.write_text(content, encoding="utf-8")
-
-    assert contains_word(str(path), keyword, **options) is expected
-
-
-def test_find_lines_returns_matching_line_numbers_and_contents(tmp_path):
-    path = tmp_path / "sample.txt"
-    path.write_text("First fox\nno match\nFOX again\n", encoding="utf-8")
-
-    assert find_lines(path, "fox") == [(1, "First fox"), (3, "FOX again")]
-    assert find_lines(path, "fox", ignore_case=False) == [(1, "First fox")]
-    assert find_lines(path, "missing") == []
-
-
-def test_count_occurrences_counts_repeated_matches(tmp_path):
-    path = tmp_path / "sample.txt"
-    path.write_text("cat CAT caterpillar\n", encoding="utf-8")
-
-    assert count_occurrences(path, "cat") == 3
-    assert count_occurrences(path, "cat", whole_word=True) == 2
-    assert count_occurrences(path, "cat", ignore_case=False) == 2
-    assert count_occurrences(path, "missing") == 0
-
-
-def test_get_context_returns_lines_before_and_after_match(tmp_path):
-    path = tmp_path / "sample.txt"
-    path.write_text("one\ntwo\nneedle\nfour\nfive\n", encoding="utf-8")
-
-    assert get_context(path, "needle", lines_around=1) == [
-        {"line_num": 3, "context": ["two", "needle", "four"]}
-    ]
-
-
-def test_get_context_returns_partial_context_at_end_of_file(tmp_path):
-    path = tmp_path / "sample.txt"
-    path.write_text("one\nneedle\nthree\n", encoding="utf-8")
-
-    assert get_context(path, "needle", lines_around=2) == [
-        {"line_num": 2, "context": ["one", "needle", "three"]}
-    ]
-
-
-def test_get_context_handles_overlapping_matches(tmp_path):
-    path = tmp_path / "sample.txt"
-    path.write_text("needle 1\nneedle 2\nend\nneedle 3\n", encoding="utf-8")
-
-    assert get_context(path, "needle", lines_around=1) == [
-        {"line_num": 1, "context": ["needle 1", "needle 2"]},
-        {"line_num": 2, "context": ["needle 1", "needle 2", "end"]},
-        {"line_num": 4, "context": ["end", "needle 3"]},
-    ]
-
-
-def test_get_context_with_zero_lines_and_no_match(tmp_path):
-    path = tmp_path / "sample.txt"
-    path.write_text("needle\nNEEDLE\nother\n", encoding="utf-8")
-
-    assert get_context(path, "needle", lines_around=0) == [
-        {"line_num": 1, "context": ["needle"]},
-        {"line_num": 2, "context": ["NEEDLE"]},
-    ]
-    assert get_context(path, "missing") == []
-    with pytest.raises(ValueError):
-        get_context(path, "needle", lines_around=-1)
-
-
-def test_search_in_folder_filters_extensions_and_searches_recursively(tmp_path):
+def test_search_word_filters_extensions_and_searches_recursively(tmp_path):
     nested = tmp_path / "nested"
     nested.mkdir()
     matching = nested / "match.txt"
@@ -100,47 +14,118 @@ def test_search_in_folder_filters_extensions_and_searches_recursively(tmp_path):
     csv.write_text("find this NEEDLE", encoding="utf-8")
     no_extension.write_text("needles", encoding="utf-8")
 
-    assert search_in_folder(tmp_path, "needle", extensions="txt") == [matching]
-    assert set(search_in_folder(tmp_path, "needle", extensions=[".txt", "csv"])) == {
+    assert search_word(tmp_path, "needle", extensions="txt", recursive=True) == [
+        matching
+    ]
+    assert set(
+        search_word(tmp_path, "needle", extensions=[".txt", "csv"], recursive=True)
+    ) == {
         matching,
         csv,
     }
-    assert set(search_in_folder(tmp_path, "needle", recursive=False)) == {
-        csv,
-        no_extension,
-    }
-    assert set(search_in_folder(tmp_path, "needle")) == {matching, csv, no_extension}
-    assert set(search_in_folder(tmp_path, "needle", extensions=[])) == {
-        matching,
+    assert set(search_word(tmp_path, "needle", recursive=False)) == {
         csv,
         no_extension,
     }
-    assert set(search_in_folder(tmp_path, "needle", whole_word=True)) == {
+    assert set(search_word(tmp_path, "needle", recursive=True)) == {
+        matching,
+        csv,
+        no_extension,
+    }
+    assert set(search_word(tmp_path, "needle", extensions=[], recursive=True)) == {
+        matching,
+        csv,
+        no_extension,
+    }
+    assert set(search_word(tmp_path, "needle", whole_word=True, recursive=True)) == {
         matching,
         csv,
     }
-    assert set(search_in_folder(tmp_path, "needle", ignore_case=False)) == {
+    assert set(search_word(tmp_path, "needle", ignore_case=False, recursive=True)) == {
         matching,
         no_extension,
     }
-    assert search_in_folder(tmp_path, "missing") == []
-    assert search_in_folder(tmp_path / "missing", "needle") == []
-    assert search_in_folder(matching, "needle") == []
-
-
-@pytest.mark.parametrize(
-    "search_function", [contains_word, find_lines, count_occurrences, get_context]
-)
-def test_file_search_rejects_empty_keyword_and_missing_file(tmp_path, search_function):
-    path = tmp_path / "sample.txt"
-    path.touch()
-
-    with pytest.raises(ValueError):
-        search_function(path, "")
-    with pytest.raises(FileNotFoundError):
-        search_function(tmp_path / "missing.txt", "needle")
+    assert search_word(tmp_path, "missing") == []
+    assert search_word(tmp_path / "missing", "needle") == []
+    assert search_word(matching, "needle") == []
 
 
 def test_folder_search_rejects_empty_keyword(tmp_path):
     with pytest.raises(ValueError):
-        search_in_folder(tmp_path, "")
+        search_word(tmp_path, "")
+
+
+@pytest.mark.parametrize("keyword", [None, 123, []])
+def test_search_word_rejects_invalid_keyword(tmp_path, keyword):
+    with pytest.raises(TypeError):
+        search_word(tmp_path, keyword)
+
+
+def test_search_word_rejects_blank_keyword(tmp_path):
+    with pytest.raises(ValueError):
+        search_word(tmp_path, "   ")
+
+
+def test_search_word_empty_folder(tmp_path):
+    assert search_word(tmp_path, "python") == []
+
+
+def test_search_word_returns_sorted_files(tmp_path, monkeypatch):
+    paths = [tmp_path / name for name in ("c.txt", "a.txt", "b.txt")]
+    for path in paths:
+        path.write_text("python", encoding="utf-8")
+    monkeypatch.setattr(type(tmp_path), "iterdir", lambda self: iter(paths))
+    assert search_word(tmp_path, "python") == sorted(paths)
+
+
+def test_search_word_is_not_recursive_by_default(tmp_path):
+    direct = tmp_path / "direct.txt"
+    nested = tmp_path / "nested"
+    nested.mkdir()
+    nested_file = nested / "nested.txt"
+    for path in (direct, nested_file):
+        path.write_text("python", encoding="utf-8")
+    assert search_word(tmp_path, "python") == [direct]
+    assert search_word(tmp_path, "python", recursive=True) == [
+        direct,
+        nested_file,
+    ]
+
+
+@pytest.mark.parametrize(
+    ("display", "show_occurrences", "show_lines"),
+    [
+        (False, False, False),
+        (False, True, True),
+        (True, False, False),
+        (True, True, False),
+        (True, False, True),
+        (True, True, True),
+    ],
+)
+def test_search_word_display_options(
+    tmp_path, capsys, display, show_occurrences, show_lines
+):
+    path = tmp_path / "sample.txt"
+    path.write_text("python Python\nother\nPython\n", encoding="utf-8")
+    assert search_word(
+        tmp_path,
+        "python",
+        display=display,
+        show_occurrences=show_occurrences,
+        show_lines=show_lines,
+    ) == [path]
+    expected = []
+    if display:
+        expected.append(str(path))
+        if show_occurrences:
+            expected.append("Occurrences: 3")
+        if show_lines:
+            expected.extend(["1: python Python", "3: Python"])
+    assert capsys.readouterr().out.splitlines() == expected
+
+
+def test_search_word_matches_phrase(tmp_path):
+    path = tmp_path / "sample.txt"
+    path.write_text("Hello World", encoding="utf-8")
+    assert search_word(tmp_path, "hello world") == [path]
