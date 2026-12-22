@@ -5,7 +5,7 @@ from ._count_occurrences import count_occurrences
 from ._extension import by_extension
 from ._find_lines import find_lines
 from ._get_context import get_context
-from ._search_word import search_in_folder
+from ._search_word import search_word
 
 __all__ = [
     "by_extension",
@@ -13,5 +13,5 @@ __all__ = [
     "count_occurrences",
     "find_lines",
     "get_context",
-    "search_in_folder",
+    "search_word",
 ]

@@ -3,7 +3,7 @@ requires = ["setuptools>=77"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "arcane"
+name = "arcane-filetools"
 version = "0.1.0"
 description = "A Python library to analyze, compare, search, and secure files and folders."
 readme = "README.md"
