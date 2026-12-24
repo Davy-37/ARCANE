@@ -1,5 +1,6 @@
-import hashlib
 from pathlib import Path
+
+from arcane.security import sha256
 
 from ._find_added_files import find_added_files
 from ._find_deleted_files import find_deleted_files
@@ -49,17 +50,13 @@ def find_moved_files(path_old_folder, path_new_folder, display=False, recursive=
     deleted_hashes = {}
 
     for file in deleted_files:
-        with open(old_folder / file, "rb") as f:
-            file_hash = hashlib.sha256(f.read()).hexdigest()
-
+        file_hash = sha256(old_folder / file)
         deleted_hashes.setdefault(file_hash, []).append(file)
 
     added_hashes = {}
 
     for file in added_files:
-        with open(new_folder / file, "rb") as f:
-            file_hash = hashlib.sha256(f.read()).hexdigest()
-
+        file_hash = sha256(new_folder / file)
         added_hashes.setdefault(file_hash, []).append(file)
 
     common_hashes = deleted_hashes.keys() & added_hashes.keys()
