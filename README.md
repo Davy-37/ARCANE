@@ -4,10 +4,10 @@
 ![Python](https://img.shields.io/badge/python-3.10%2B-blue)
 ![Status](https://img.shields.io/badge/status-in%20development-orange)
 
-A Python library to analyze, compare, search, and secure files and folders.
+A Python library to analyze, compare, search, secure, and visualize files and folders.
 It only relies on the standard library.
 
-> **Status:** early development. Analysis, comparison, search, and security features are available;
+> **Status:** early development. Analysis, comparison, search, security, and visualization features are available;
 > the API may still change.
 
 ## Features
@@ -20,6 +20,7 @@ The library is organized in submodules.
 | `arcane.comparison` | Detect added, deleted, modified and moved files between folders | Available |
 | `arcane.search` | Search files by extension or text content | Available |
 | `arcane.security` | Calculate SHA-256 hashes and verify file integrity | Available |
+| `arcane.visualization` | Visualize directory trees and export SVG images | Available |
 
 ### Analysis
 
@@ -241,6 +242,59 @@ The `arcane.security` module provides functions to calculate SHA-256 hashes and 
 Files are read in chunks to support large files without loading their entire contents into memory.
 
 Invalid file paths raise appropriate exceptions, such as `FileNotFoundError` or `IsADirectoryError`.
+
+### Visualization
+
+The `arcane.visualization` module provides `visualize_tree()` to export a
+directory hierarchy as an SVG graph, with files and directories represented
+as distinct nodes connected by parent-child edges.
+
+| Parameter | Type | Description |
+|---|---|---|
+| `folder_path` | `str` or `Path` | Root directory |
+| `output_path` | `str` or `Path` | SVG destination (default: `directory_tree.svg`) |
+| `show_size` | `bool` | Display file sizes and total directory sizes in bytes (default: `False`) |
+| `show_type` | `bool` | Display directory types and file extensions (default: `False`) |
+| `show_file_count` | `bool` | Display the total file count of each directory subtree (default: `False`) |
+| `max_depth` | `int` or `None` | Maximum displayed depth, with the root at depth zero (default: `None`) |
+| `show_files` | `bool` | Display files as well as directories (default: `True`) |
+
+- The function returns the path of the generated SVG file.
+- Empty directories are represented by a node. Invalid directories raise
+  `FileNotFoundError` or `NotADirectoryError`.
+- Directory statistics include all descendants, even when the displayed depth
+  is limited or files are hidden with `show_files=False`.
+- Symbolic links and special filesystem entries are ignored.
+- An existing destination SVG inside the directory is excluded from the graph.
+- The output parent directory must exist. An existing destination file is overwritten.
+- No external libraries are required.
+
+**Example:**
+
+```python
+from arcane.visualization import visualize_tree
+
+svg = visualize_tree(
+    "documents",
+    output_path="directory_tree.svg",
+    show_size=True,
+    show_type=True,
+    show_file_count=True,
+    max_depth=3,
+)
+print(svg)
+
+# Show only directories while keeping file statistics
+visualize_tree(
+    "documents",
+    "folders.svg",
+    show_files=False,
+    show_size=True,
+    show_file_count=True,
+)
+```
+
+Open the generated SVG in a web browser or vector image viewer.
 
 ## Installation
 

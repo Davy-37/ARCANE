@@ -8,6 +8,9 @@ project adheres to [Semantic Versioning](https://semver.org/).
 ## [Unreleased]
 
 ### Added
+- `visualize_tree()` in `arcane.visualization` to export directory trees as SVG
+  graphs, with optional file sizes, types, subtree statistics, maximum depth
+  and a directory-only display option.
 - Optional recursive folder comparison through the `recursive` parameter
   in all comparison functions, using relative file paths while preserving
   the default non-recursive behavior for added, deleted and modified
