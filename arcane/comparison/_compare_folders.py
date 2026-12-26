@@ -3,6 +3,7 @@ from pathlib import Path
 from ._find_added_files import find_added_files
 from ._find_deleted_files import find_deleted_files
 from ._find_modified_files import find_modified_files
+from ._find_moved_files import find_moved_files
 
 
 def compare_folders(
@@ -13,13 +14,15 @@ def compare_folders(
     modified=True,
     display=False,
     recursive=False,
+    moved=True,
 ):
     """
     Compare two folders and return the selected differences.
 
     By default, only files directly contained in the folders are compared.
     If recursive is True, files in subdirectories are also compared.
-    Modified files are detected using SHA-256 hashes.
+    Modified and moved files are detected using SHA-256 hashes.
+    Detected moves are excluded from added and deleted files.
 
     Parameters
     ----------
@@ -42,13 +45,20 @@ def compare_folders(
     recursive : bool, optional
         If True, include files located in subdirectories.
         Default is False.
+    moved : bool, optional
+        If True, detect moved files and exclude them from
+        added and deleted files.
+        Default is True.
 
     Returns
     -------
-    dict of str to list of str
+    dict
         Comparison results with the keys "added", "deleted",
-        and "modified", depending on the selected comparisons.
-        Each list contains relative paths sorted alphabetically.
+        "modified", and "moved", depending on the selected comparisons.
+        Added, deleted and modified files are returned as sorted
+        lists of relative paths.
+        Moved files are returned as sorted lists of tuples containing
+        the original and new relative paths.
         Disabled comparisons are omitted.
 
     Raises
@@ -70,17 +80,38 @@ def compare_folders(
 
     result = {}
 
-    if added:
-        result_added = find_added_files(
+    moved_old = set()
+    moved_new = set()
+
+    if moved:
+        result_moved = find_moved_files(
             path_old_folder, path_new_folder, display, recursive
         )
-        result["added"] = result_added
+        result["moved"] = result_moved
+
+        moved_old = {old_file for old_file, new_file in result_moved}
+        moved_new = {new_file for old_file, new_file in result_moved}
+
+    if added:
+        result_added = find_added_files(
+            path_old_folder, path_new_folder, False, recursive
+        )
+
+        result["added"] = [file for file in result_added if file not in moved_new]
+
+        if display:
+            for file in result["added"]:
+                print("+", file)
 
     if deleted:
         result_deleted = find_deleted_files(
-            path_old_folder, path_new_folder, display, recursive
+            path_old_folder, path_new_folder, False, recursive
         )
-        result["deleted"] = result_deleted
+        result["deleted"] = [file for file in result_deleted if file not in moved_old]
+
+        if display:
+            for file in result["deleted"]:
+                print("-", file)
 
     if modified:
         result_modified = find_modified_files(

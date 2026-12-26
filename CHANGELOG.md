@@ -10,7 +10,16 @@ project adheres to [Semantic Versioning](https://semver.org/).
 ### Added
 - Optional recursive folder comparison through the `recursive` parameter
   in all comparison functions, using relative file paths while preserving
-  the default non-recursive behavior.
+  the default non-recursive behavior for added, deleted and modified
+  file detection and global folder comparison.
+- `find_moved_files()` to detect moved or renamed files using SHA-256
+  hashes, with recursive comparison enabled by default, sorted relative
+  path pairs, optional display and handling of ambiguous duplicate matches.
+
+### Changed
+- `compare_folders()` now includes moved file detection by default and
+  excludes detected moves from added and deleted results. The new
+  `moved` parameter allows this behavior to be disabled.
 
 ## [0.1.0] - 2026-12-09
 

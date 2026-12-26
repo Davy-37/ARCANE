@@ -17,7 +17,7 @@ The library is organized in submodules.
 | Submodule | Purpose | Status |
 |---|---|---|
 | `arcane.analysis` | Classify files into folders by extension, size or date | Available |
-| `arcane.comparison` | Detect added, deleted and modified files between folders | Available |
+| `arcane.comparison` | Detect added, deleted, modified and moved files between folders | Available |
 | `arcane.search` | Search files by extension or text content | Available |
 | `arcane.security` | Calculate SHA-256 hashes and verify file integrity | Available |
 
@@ -43,27 +43,35 @@ never modified, and file metadata is kept.
 ### Comparison
 
 The `arcane.comparison` module provides functions to compare two folders
-and detect added, deleted and modified files.
+and detect added, deleted, modified and moved files.
 
 | Function | Description |
 |---|---|
 | `find_added_files()` | Identify files present in the new folder but not in the old folder |
 | `find_deleted_files()` | Identify files present in the old folder but not in the new folder |
 | `find_modified_files()` | Identify files with the same relative path but different contents using SHA-256 |
-| `compare_folders()` | Combine the three comparison operations |
+| `find_moved_files()` | Identify files with different relative paths but identical contents using SHA-256 |
+| `compare_folders()` | Combine the four comparison operations |
 
-- By default, only files directly contained in the folders are compared.
-- All comparison functions support the optional `recursive` parameter
-  (default: `False`).
+- All comparison functions support the optional `recursive` parameter.
+- By default, only files directly contained in the folders are compared,
+  except for `find_moved_files()`, which is recursive by default.
 - When `recursive=True`, files in nested subdirectories are also compared.
 - Relative paths are used to distinguish files with identical names
   in different subdirectories.
-- Individual comparison functions return alphabetically sorted lists
-  of relative file paths.
+- Added, deleted and modified files are returned as alphabetically sorted
+  lists of relative file paths.
+- Moved files are returned as sorted lists of tuples containing the original
+  and new relative paths.
+- Only unambiguous SHA-256 matches between added and deleted files
+  are reported as moves.
 - `compare_folders()` returns a dictionary containing the selected
   comparison results.
-- Comparisons can be enabled or disabled using the `added`, `deleted`
-  and `modified` parameters. Disabled comparisons are omitted from the result.
+- Comparisons can be enabled or disabled using the `added`, `deleted`,
+  `modified` and `moved` parameters. Disabled comparisons are omitted
+  from the result.
+- Detected moves are excluded from added and deleted files when
+  `moved=True`.
 - All functions support the optional `display` parameter, which is
   disabled by default.
 - Invalid folder paths raise `FileNotFoundError` or `NotADirectoryError`.
@@ -75,6 +83,7 @@ from arcane.comparison import (
     find_added_files,
     find_deleted_files,
     find_modified_files,
+    find_moved_files,
     compare_folders,
 )
 
@@ -85,19 +94,21 @@ new_folder = "new"
 added_files = find_added_files(old_folder, new_folder)
 deleted_files = find_deleted_files(old_folder, new_folder)
 modified_files = find_modified_files(old_folder, new_folder)
+moved_files = find_moved_files(old_folder, new_folder)
 
 # Compare all differences
 result = compare_folders(old_folder, new_folder, display=True)
 
 # Compare only added and modified files
-partial_result = compare_folders(old_folder, new_folder, deleted=False)
+partial_result = compare_folders(
+    old_folder, new_folder, deleted=False, moved=False
+)
 
 # Detect added files recursively
 recursive_added = find_added_files(old_folder, new_folder, recursive=True)
 
 # Compare folders recursively
 recursive_result = compare_folders(old_folder, new_folder, recursive=True)
-
 ```
 For example, a complete comparison may return:
 
@@ -106,8 +117,10 @@ For example, a complete comparison may return:
     "added": ["new.txt"],
     "deleted": ["removed.txt"],
     "modified": ["document.txt"],
+    "moved": [("report.txt", "renamed_report.txt")],
 }
 ```
+Relative paths use forward slashes (`/`) across operating systems.
 
 When `recursive=True`, a comparison may return:
 
@@ -116,16 +129,19 @@ When `recursive=True`, a comparison may return:
     "added": ["documents/new.txt"],
     "deleted": ["archives/removed.txt"],
     "modified": ["documents/reports/document.txt"],
+    "moved": [
+        ("images/photo.jpg", "backup/photo.jpg"),
+        ("report.txt", "archives/report.txt"),
+    ],
 }
 ```
-
-Relative paths use forward slashes (`/`) across operating systems.
 
 When `display=True`, differences are displayed using the following symbols:
 
 - `+`: added file
 - `-`: deleted file
 - `~`: modified file
+- `>`: moved file, displayed as `original_path -> new_path`
 
 ### Search
 
