@@ -17,7 +17,11 @@ from arcane.security import sha256
 
 
 def test_history_public_api():
-    assert set(arcane.history.__all__) == {"HistoryEntry", "create_history"}
+    assert set(arcane.history.__all__) == {
+        "HistoryEntry",
+        "create_history",
+        "update_history",
+    }
 
 
 def test_initial_snapshot_and_json_round_trip(tmp_path):
