@@ -96,6 +96,20 @@ def test_excludes_history_at_every_depth(tmp_path):
     assert (nested / "old.json").read_text(encoding="utf-8") == "protected"
 
 
+def test_preserves_a_nested_regular_file_named_arcane_history(tmp_path):
+    relative = "child/.arcane_history"
+    original = tmp_path / relative
+    original.parent.mkdir()
+    original.write_bytes(b"ordinary user data")
+
+    entry = create_history(tmp_path)
+
+    assert entry.files == [relative]
+    assert entry.hashes == {relative: sha256(original)}
+    snapshot = tmp_path / ".arcane_history" / "snapshots" / entry.entry_id
+    assert (snapshot / relative).read_bytes() == original.read_bytes()
+
+
 def test_rejects_an_existing_history_without_overwriting_it(tmp_path):
     original = tmp_path / "notes.txt"
     original.write_bytes(b"before")
@@ -139,6 +153,7 @@ def test_rejects_invalid_roots(tmp_path):
     assert list(nested.iterdir()) == []
 
 
+@pytest.mark.parametrize("name", ["unsupported", ".arcane_history"])
 @pytest.mark.parametrize(
     ("mode", "attributes"),
     [
@@ -148,9 +163,10 @@ def test_rejects_invalid_roots(tmp_path):
     ],
 )
 def test_rejects_unsupported_entries_before_copying(
-    tmp_path, monkeypatch, mode, attributes
+    tmp_path, monkeypatch, mode, attributes, name
 ):
-    item = tmp_path / "unsupported"
+    item = tmp_path / "child" / name
+    item.parent.mkdir()
     item.touch()
     original_lstat = Path.lstat
 

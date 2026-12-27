@@ -96,13 +96,13 @@ def _manifest(
     pending = [root]
     while pending:
         for path in pending.pop().iterdir():
-            if destination is not None and path.name.casefold() == HISTORY_DIR:
-                continue
             info = path.lstat()
             relative = path.relative_to(root)
             if _is_reparse_point(info):
                 raise ValueError(f"Unsupported filesystem entry: {path}")
             if stat.S_ISDIR(info.st_mode):
+                if destination is not None and path.name.casefold() == HISTORY_DIR:
+                    continue
                 folders.append(relative.as_posix())
                 pending.append(path)
                 if destination is not None:
