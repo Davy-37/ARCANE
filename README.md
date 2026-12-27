@@ -248,9 +248,12 @@ as distinct nodes connected by parent-child edges.
   `FileNotFoundError` or `NotADirectoryError`.
 - Directory statistics include all descendants, even when the displayed depth
   is limited or files are hidden with `show_files=False`.
-- Symbolic links and special filesystem entries are ignored.
+- Symbolic links and special filesystem entries are ignored during directory traversal.
 - An existing destination SVG inside the directory is excluded from the graph.
-- The output parent directory must exist. An existing destination file is overwritten.
+- The output parent directory must exist.
+- An existing regular destination file is overwritten.
+- Symbolic links are rejected as output destinations with a `ValueError`
+  to prevent unintended data loss.
 - No external libraries are required.
 
 **Example:**

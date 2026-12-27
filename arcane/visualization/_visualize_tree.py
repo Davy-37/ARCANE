@@ -212,8 +212,8 @@ def visualize_tree(
     folder_path : str or Path
         Root directory to visualize.
     output_path : str or Path
-        Destination SVG file. It is overwritten if it already exists.
-        The destination's parent directory must exist.
+        Destination SVG file. An existing regular file is overwritten.
+        Symbolic links are rejected. The parent directory must exist.
     show_size : bool
         Display file sizes and total directory sizes in bytes.
     show_type : bool
@@ -271,6 +271,10 @@ def visualize_tree(
         raise NotADirectoryError(root)
 
     output = Path(output_path)
+
+    if output.is_symlink():
+        raise ValueError("output_path must not be a symbolic link")
+
     if output.suffix.lower() != ".svg":
         raise ValueError("output_path must have an .svg extension")
 
