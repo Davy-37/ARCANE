@@ -253,11 +253,57 @@ def test_partial_write_preserves_initialized_history(tmp_path, monkeypatch):
     verify_snapshot(history / "snapshots" / initial.entry_id, initial)
 
 
+def test_initialization_commits_when_temporary_cleanup_fails(tmp_path, monkeypatch):
+    original = tmp_path / "original.txt"
+    original.write_bytes(b"keep")
+    real_unlink = Path.unlink
+
+    def fail_temporary_cleanup(path, *args, **kwargs):
+        if path.suffix == ".tmp":
+            raise PermissionError("temporary cleanup failed")
+        return real_unlink(path, *args, **kwargs)
+
+    monkeypatch.setattr(Path, "unlink", fail_temporary_cleanup)
+
+    entry = create_history(tmp_path)
+
+    history = tmp_path / ".arcane_history"
+    metadata = history / "entries" / f"{entry.entry_id}.json"
+    snapshot = history / "snapshots" / entry.entry_id
+    assert read_entry(history, entry.entry_id) == entry
+    assert metadata.is_file()
+    assert len(list((history / "entries").glob("*.tmp"))) == 1
+    assert (snapshot / "original.txt").read_bytes() == b"keep"
+    verify_snapshot(snapshot, entry)
+
+
 def test_rolls_back_on_partial_json_write(tmp_path, monkeypatch):
     original = tmp_path / "original.txt"
     original.write_bytes(b"keep")
 
     monkeypatch.setattr("arcane.history._storage.json.dump", _fail_partial_json_write)
+    with pytest.raises(OSError, match="metadata write failed"):
+        create_history(tmp_path)
+
+    assert original.read_bytes() == b"keep"
+    assert not (tmp_path / ".arcane_history").exists()
+
+
+def test_initialization_preserves_prepublication_error_if_cleanup_fails(
+    tmp_path, monkeypatch
+):
+    original = tmp_path / "original.txt"
+    original.write_bytes(b"keep")
+    real_unlink = Path.unlink
+
+    def fail_temporary_cleanup(path, *args, **kwargs):
+        if path.suffix == ".tmp":
+            raise PermissionError("temporary cleanup failed")
+        return real_unlink(path, *args, **kwargs)
+
+    monkeypatch.setattr("arcane.history._storage.json.dump", _fail_partial_json_write)
+    monkeypatch.setattr(Path, "unlink", fail_temporary_cleanup)
+
     with pytest.raises(OSError, match="metadata write failed"):
         create_history(tmp_path)
 

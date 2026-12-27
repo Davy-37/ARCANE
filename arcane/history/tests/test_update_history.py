@@ -294,6 +294,82 @@ def test_write_error_records_failure_and_does_not_advance_baseline(
     assert updated.status == "success"
 
 
+def test_update_commits_when_temporary_cleanup_fails(tmp_path, monkeypatch):
+    tracked = tmp_path / "tracked.txt"
+    tracked.write_text("before", encoding="utf-8")
+    initial = create_history(tmp_path)
+    tracked.write_text("after", encoding="utf-8")
+    real_unlink = Path.unlink
+
+    def fail_temporary_cleanup(path, *args, **kwargs):
+        if path.suffix == ".tmp":
+            raise PermissionError("temporary cleanup failed")
+        return real_unlink(path, *args, **kwargs)
+
+    monkeypatch.setattr(Path, "unlink", fail_temporary_cleanup)
+
+    updated = update_history(tmp_path)
+
+    history = _history(tmp_path)
+    snapshot = history / "snapshots" / updated.entry_id
+    assert updated.changes["modified"] == ["tracked.txt"]
+    assert read_entry(history, updated.entry_id) == updated
+    assert {entry.status for entry in _entries(tmp_path)} == {"success"}
+    assert len(_entries(tmp_path)) == 2
+    assert len(list((history / "entries").glob("*.tmp"))) == 1
+    assert snapshot.is_dir()
+    verify_snapshot(snapshot, updated)
+
+    monkeypatch.setattr(Path, "unlink", real_unlink)
+    (tmp_path / "next.txt").write_text("next", encoding="utf-8")
+    following = update_history(tmp_path)
+    assert following.changes == {
+        "added": ["next.txt"],
+        "deleted": [],
+        "modified": [],
+        "moved": [],
+    }
+    assert _snapshot_ids(tmp_path) == {
+        initial.entry_id,
+        updated.entry_id,
+        following.entry_id,
+    }
+
+
+def test_prepublication_error_remains_a_failure_if_cleanup_fails(tmp_path, monkeypatch):
+    tracked = tmp_path / "tracked.txt"
+    tracked.write_text("before", encoding="utf-8")
+    initial = create_history(tmp_path)
+    tracked.write_text("after", encoding="utf-8")
+    real_dump = json.dump
+    real_unlink = Path.unlink
+
+    def fail_successful_entry(data, stream, **kwargs):
+        if data["status"] == "success":
+            stream.write("{")
+            raise OSError("metadata publication failed")
+        return real_dump(data, stream, **kwargs)
+
+    def fail_temporary_cleanup(path, *args, **kwargs):
+        if path.suffix == ".tmp":
+            raise PermissionError("temporary cleanup failed")
+        return real_unlink(path, *args, **kwargs)
+
+    monkeypatch.setattr("arcane.history._storage.json.dump", fail_successful_entry)
+    monkeypatch.setattr(Path, "unlink", fail_temporary_cleanup)
+
+    with pytest.raises(OSError, match="metadata publication failed"):
+        update_history(tmp_path)
+
+    history = _history(tmp_path)
+    entries = _entries(tmp_path)
+    assert [entry.status for entry in entries].count("success") == 1
+    assert [entry.status for entry in entries].count("failure") == 1
+    assert _snapshot_ids(tmp_path) == {initial.entry_id}
+    assert len(list((history / "entries").glob("*.tmp"))) == 2
+    verify_snapshot(history / "snapshots" / initial.entry_id, initial)
+
+
 def test_unwritable_metadata_keeps_all_previous_backups(tmp_path, monkeypatch):
     original = tmp_path / "original.txt"
     original.write_text("before", encoding="utf-8")

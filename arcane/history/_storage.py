@@ -3,6 +3,7 @@
 import json
 import shutil
 import stat
+from contextlib import suppress
 from dataclasses import asdict
 from datetime import datetime
 from os import fsync
@@ -41,9 +42,11 @@ def _entry_path(history: Path, entry_id: str) -> Path:
 def write_entry(history: Path, entry: HistoryEntry) -> None:
     """Publish a complete UTF-8 JSON entry without replacing an existing one.
 
-    The temporary file lives alongside the entries. A hard link publishes
-    the finished file under its ID only if that name is still available.
-    The temporary file is removed after success or failure.
+    The temporary file lives alongside the entries. Creating the hard link
+    publishes the finished file under its ID only if that name is still
+    available and constitutes the operation's commit point. Temporary-file
+    cleanup is best effort after success or failure; if removal fails, the
+    temporary file may remain alongside the published entry.
 
     Raises
     ------
@@ -51,7 +54,7 @@ def write_entry(history: Path, entry: HistoryEntry) -> None:
         If the entry ID already exists.
     OSError
         If writing, syncing or linking fails, including on filesystems
-        without hard-link support.
+        without hard-link support. Temporary-file cleanup errors are ignored.
     """
     path = _entry_path(history, entry.entry_id)
     path.parent.mkdir(exist_ok=True)
@@ -68,7 +71,8 @@ def write_entry(history: Path, entry: HistoryEntry) -> None:
             fsync(temporary.fileno())
         path.hardlink_to(temporary.name)
     finally:
-        Path(temporary.name).unlink(missing_ok=True)
+        with suppress(OSError):
+            Path(temporary.name).unlink(missing_ok=True)
 
 
 def read_entry(history: Path, entry_id: str) -> HistoryEntry:
