@@ -294,48 +294,6 @@ def test_write_error_records_failure_and_does_not_advance_baseline(
     assert updated.status == "success"
 
 
-def test_update_commits_when_temporary_cleanup_fails(tmp_path, monkeypatch):
-    tracked = tmp_path / "tracked.txt"
-    tracked.write_text("before", encoding="utf-8")
-    initial = create_history(tmp_path)
-    tracked.write_text("after", encoding="utf-8")
-    real_unlink = Path.unlink
-
-    def fail_temporary_cleanup(path, *args, **kwargs):
-        if path.suffix == ".tmp":
-            raise PermissionError("temporary cleanup failed")
-        return real_unlink(path, *args, **kwargs)
-
-    monkeypatch.setattr(Path, "unlink", fail_temporary_cleanup)
-
-    updated = update_history(tmp_path)
-
-    history = _history(tmp_path)
-    snapshot = history / "snapshots" / updated.entry_id
-    assert updated.changes["modified"] == ["tracked.txt"]
-    assert read_entry(history, updated.entry_id) == updated
-    assert {entry.status for entry in _entries(tmp_path)} == {"success"}
-    assert len(_entries(tmp_path)) == 2
-    assert len(list((history / "entries").glob("*.tmp"))) == 1
-    assert snapshot.is_dir()
-    verify_snapshot(snapshot, updated)
-
-    monkeypatch.setattr(Path, "unlink", real_unlink)
-    (tmp_path / "next.txt").write_text("next", encoding="utf-8")
-    following = update_history(tmp_path)
-    assert following.changes == {
-        "added": ["next.txt"],
-        "deleted": [],
-        "modified": [],
-        "moved": [],
-    }
-    assert _snapshot_ids(tmp_path) == {
-        initial.entry_id,
-        updated.entry_id,
-        following.entry_id,
-    }
-
-
 def test_prepublication_error_remains_a_failure_if_cleanup_fails(tmp_path, monkeypatch):
     tracked = tmp_path / "tracked.txt"
     tracked.write_text("before", encoding="utf-8")

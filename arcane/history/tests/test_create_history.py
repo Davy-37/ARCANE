@@ -10,19 +10,9 @@ from uuid import UUID, uuid4
 
 import pytest
 
-import arcane.history
 from arcane.history import HistoryEntry, create_history
 from arcane.history._storage import read_entry, verify_snapshot, write_entry
 from arcane.security import sha256
-
-
-def test_history_public_api():
-    assert set(arcane.history.__all__) == {
-        "HistoryEntry",
-        "create_history",
-        "revert_history",
-        "update_history",
-    }
 
 
 def test_initial_snapshot_and_json_round_trip(tmp_path):

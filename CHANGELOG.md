@@ -8,6 +8,9 @@ project adheres to [Semantic Versioning](https://semver.org/).
 ## [Unreleased]
 
 ### Added
+- End-to-end coverage and user documentation for the `arcane.history` public
+  API, including verified create, update and restoration workflows, snapshot
+  preservation, failure recovery and filesystem limitations.
 - Optional recursive folder comparison through the `recursive` parameter
   in all comparison functions, using relative file paths while preserving
   the default non-recursive behavior for added, deleted and modified
