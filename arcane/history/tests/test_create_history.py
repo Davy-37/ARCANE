@@ -20,6 +20,7 @@ def test_history_public_api():
     assert set(arcane.history.__all__) == {
         "HistoryEntry",
         "create_history",
+        "revert_history",
         "update_history",
     }
 

@@ -38,6 +38,11 @@ class HistoryEntry:
         SHA-256 digests keyed by relative path for every file in the
         snapshot, including files whose contents are unchanged.
 
+    target_entry_id : str or None
+        Requested entry identifier for a restoration, if available.
+    error : str or None
+        Description of a restoration failure, if recorded.
+
     Notes
     -----
     Relative paths use forward slashes on every platform.
@@ -54,3 +59,5 @@ class HistoryEntry:
     status: str
     changes: dict[str, list[str] | list[list[str]]]
     hashes: dict[str, str]
+    target_entry_id: str | None = None
+    error: str | None = None
