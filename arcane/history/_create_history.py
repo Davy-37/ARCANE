@@ -9,7 +9,7 @@ from ._models import HistoryEntry
 from ._storage import (
     HISTORY_DIR,
     create_snapshot,
-    require_directory,
+    resolve_root,
     verify_snapshot,
     write_entry,
 )
@@ -60,11 +60,7 @@ def create_history(root_dir: str | Path) -> HistoryEntry:
     ...     print(entry.action, entry.status, entry.files)
     create success ['notes.txt']
     """
-    root = Path(root_dir)
-    require_directory(root)
-    root = root.resolve(strict=True)
-    if any(part.casefold() == HISTORY_DIR for part in root.parts):
-        raise ValueError(f"Cannot initialize history inside a history: {root}")
+    root = resolve_root(root_dir)
 
     history = root / HISTORY_DIR
     history.mkdir(mode=0o700)

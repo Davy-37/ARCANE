@@ -1,19 +1,20 @@
 """Record changes since the latest successful directory snapshot."""
 
-import shutil
 from contextlib import suppress
 from datetime import datetime, timezone
 from pathlib import Path
 from uuid import uuid4
 
-from arcane.comparison import compare_folders
-
+from ._changes import compare_snapshots
 from ._models import HistoryEntry
 from ._storage import (
     HISTORY_DIR,
     create_snapshot,
+    discard_copy,
     read_entry,
+    require_copy,
     require_directory,
+    resolve_root,
     verify_snapshot,
     write_entry,
 )
@@ -38,31 +39,6 @@ def _latest_successful_entry(history: Path, root: Path) -> HistoryEntry:
     if not successful:
         raise ValueError(f"History contains no successful entry: {history}")
     return max(successful, key=lambda entry: (entry.timestamp, entry.entry_id))
-
-
-def _normalise_changes(
-    comparison: dict[str, list[str] | list[tuple[str, str]]],
-) -> dict[str, list[str] | list[list[str]]]:
-    """Convert comparison results to the stable JSON metadata representation."""
-    return {
-        "added": list(comparison["added"]),
-        "deleted": list(comparison["deleted"]),
-        "modified": list(comparison["modified"]),
-        "moved": [[old, new] for old, new in comparison["moved"]],
-    }
-
-
-def _affected_files(
-    changes: dict[str, list[str] | list[list[str]]],
-) -> list[str]:
-    """Collect every original and destination path affected by an update."""
-    files = set(changes["added"])
-    files.update(changes["deleted"])
-    files.update(changes["modified"])
-    for old, new in changes["moved"]:
-        files.add(old)
-        files.add(new)
-    return sorted(files)
 
 
 def _record_failure(
@@ -140,11 +116,7 @@ def update_history(root_dir: str | Path, *, action: str = "update") -> HistoryEn
     ...     entry.changes["added"]
     ['notes.txt']
     """
-    root = Path(root_dir)
-    require_directory(root)
-    root = root.resolve(strict=True)
-    if any(part.casefold() == HISTORY_DIR for part in root.parts):
-        raise ValueError(f"Cannot update history inside a history: {root}")
+    root = resolve_root(root_dir)
 
     history = root / HISTORY_DIR
     require_directory(history)
@@ -159,14 +131,15 @@ def update_history(root_dir: str | Path, *, action: str = "update") -> HistoryEn
         folders = previous.folders.copy()
         hashes = previous.hashes.copy()
         previous_snapshot = history / "snapshots" / previous.entry_id
+        require_copy(previous_snapshot)
         verify_snapshot(previous_snapshot, previous)
 
         entry_id = uuid4().hex
         candidate_path = history / "snapshots" / entry_id
         if candidate_path.exists():
             raise FileExistsError(f"Snapshot already exists: {candidate_path}")
+        folders, hashes = create_snapshot(root, candidate_path)
         candidate = candidate_path
-        folders, hashes = create_snapshot(root, candidate)
         entry = HistoryEntry(
             entry_id=entry_id,
             timestamp=datetime.now(timezone.utc),
@@ -179,17 +152,16 @@ def update_history(root_dir: str | Path, *, action: str = "update") -> HistoryEn
             hashes=hashes,
         )
         verify_snapshot(candidate, entry)
-        comparison = compare_folders(
-            previous_snapshot, candidate, recursive=True, moved=True
-        )
-        changes = _normalise_changes(comparison)
-        files = _affected_files(changes)
+        changes, files = compare_snapshots(previous_snapshot, candidate)
         entry.files = files
         entry.changes = changes
+        # Comparison can outlive the storage paths verified above.
+        require_copy(candidate)
+        verify_snapshot(candidate, entry)
         write_entry(history, entry)
         return entry
     except BaseException:
         if candidate is not None:
-            shutil.rmtree(candidate, ignore_errors=True)
+            discard_copy(candidate)
         _record_failure(history, root, action, folders, files, changes, hashes)
         raise

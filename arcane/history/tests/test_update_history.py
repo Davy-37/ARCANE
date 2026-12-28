@@ -410,6 +410,90 @@ def test_rejects_a_corrupt_previous_snapshot_without_removing_it(tmp_path):
     assert any(entry.status == "failure" for entry in _entries(tmp_path))
 
 
+@pytest.mark.parametrize("stage", ["copy", "comparison", "comparison_error", "json"])
+def test_redirected_snapshot_storage_is_never_published_or_cleaned(
+    tmp_path, monkeypatch, stage
+):
+    root = tmp_path / "tracked"
+    root.mkdir()
+    data = root / "data"
+    data.write_bytes(b"before")
+    initial = create_history(root)
+    data.write_bytes(b"after")
+    snapshots = _history(root) / "snapshots"
+    external = tmp_path / "external"
+    external.mkdir()
+    compare = update_module.compare_snapshots
+    dump = json.dump
+
+    def redirect(candidate_id):
+        snapshots.rename(tmp_path / "original")
+        decoy = external / candidate_id
+        decoy.mkdir()
+        (decoy / "keep").write_bytes(b"external")
+        try:
+            snapshots.symlink_to(external, target_is_directory=True)
+        except OSError as error:
+            pytest.skip(f"Symlinks unavailable: {error}")
+
+    def fail_copy(source, destination):
+        redirect(destination.parent.name)
+        raise OSError("copy failed")
+
+    def redirect_after_comparison(before, after):
+        changes = compare(before, after)
+        redirect(after.name)
+        if stage == "comparison_error":
+            raise OSError("comparison failed")
+        return changes
+
+    def redirect_during_json(entry, stream, **kwargs):
+        dump(entry, stream, **kwargs)
+        if entry["status"] == "success":
+            redirect(entry["entry_id"])
+
+    if stage == "copy":
+        monkeypatch.setattr("arcane.history._storage.shutil.copyfile", fail_copy)
+    elif stage == "json":
+        monkeypatch.setattr(json, "dump", redirect_during_json)
+    else:
+        monkeypatch.setattr(
+            update_module, "compare_snapshots", redirect_after_comparison
+        )
+
+    with pytest.raises(OSError) as exc:
+        update_history(root)
+    if stage in {"copy", "comparison_error"}:
+        assert str(exc.value) == f"{stage.split('_')[0]} failed"
+    else:
+        assert isinstance(exc.value, NotADirectoryError)
+    assert [entry.status for entry in _entries(root) if entry != initial] == ["failure"]
+    assert (tmp_path / "original" / initial.entry_id / "data").read_bytes() == b"before"
+    assert data.read_bytes() == b"after"
+    (marker,) = external.glob("*/keep")
+    assert marker.read_bytes() == b"external"
+
+
+def test_update_rechecks_snapshot_integrity_after_comparison(tmp_path, monkeypatch):
+    (tmp_path / "data").write_bytes(b"before")
+    initial = create_history(tmp_path)
+    (tmp_path / "data").write_bytes(b"after")
+    compare = update_module.compare_snapshots
+
+    def corrupt_candidate(before, after):
+        changes = compare(before, after)
+        (after / "data").write_bytes(b"corrupt")
+        return changes
+
+    monkeypatch.setattr(update_module, "compare_snapshots", corrupt_candidate)
+    with pytest.raises(ValueError, match="integrity check failed"):
+        update_history(tmp_path)
+    assert _snapshot_ids(tmp_path) == {initial.entry_id}
+    assert [entry.status for entry in _entries(tmp_path) if entry != initial] == [
+        "failure"
+    ]
+
+
 def test_candidate_verification_failure_removes_candidate(tmp_path, monkeypatch):
     (tmp_path / "file.txt").write_text("before", encoding="utf-8")
     initial = create_history(tmp_path)
