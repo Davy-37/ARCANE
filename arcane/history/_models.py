@@ -7,7 +7,7 @@ from pathlib import Path
 
 @dataclass
 class HistoryEntry:
-    """Describe one recorded operation and its snapshot.
+    """Describe one recorded operation and, when successful, its snapshot.
 
     The snapshot manifest consists of ``folders`` and ``hashes``. It describes
     the complete saved tree. The ``files`` and ``changes`` fields describe the
@@ -41,6 +41,8 @@ class HistoryEntry:
     Notes
     -----
     Relative paths use forward slashes on every platform.
+    Entries whose status is ``"failure"`` are audit records and do not
+    publish a restorable snapshot under their identifier.
     """
 
     entry_id: str
