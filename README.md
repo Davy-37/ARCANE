@@ -4,11 +4,11 @@
 ![Python](https://img.shields.io/badge/python-3.10%2B-blue)
 ![Status](https://img.shields.io/badge/status-in%20development-orange)
 
-A Python library to analyze, compare, search, and secure files and folders.
+A Python library to analyze, compare, search, secure, and version files and folders.
 It only relies on the standard library.
 
-> **Status:** early development. Analysis, comparison, search, and security features are available;
-> the API may still change.
+> **Status:** early development. Analysis, comparison, history, search, and security features are
+> available; the API may still change.
 
 ## Features
 
@@ -18,6 +18,7 @@ The library is organized in submodules.
 |---|---|---|
 | `arcane.analysis` | Classify files into folders by extension, size or date | Available |
 | `arcane.comparison` | Detect added, deleted, modified and moved files between folders | Available |
+| `arcane.history` | Record verified snapshots and restore historical directory versions | Available |
 | `arcane.search` | Search files by extension or text content | Available |
 | `arcane.security` | Calculate SHA-256 hashes and verify file integrity | Available |
 
@@ -142,6 +143,126 @@ When `display=True`, differences are displayed using the following symbols:
 - `-`: deleted file
 - `~`: modified file
 - `>`: moved file, displayed as `original_path -> new_path`
+
+### History
+
+The `arcane.history` module records complete, verified versions of a directory
+and can restore an earlier version. Each successful operation returns a
+`HistoryEntry`.
+
+> **Warning:** `revert_history()` modifies the live directory. It can delete
+> unrecorded files and empty folders, replace modified files, and move the tree
+> back to an older layout. Confirm the target entry and keep an independent
+> backup of important data before restoration.
+
+| Public API | Description |
+|---|---|
+| `HistoryEntry` | Metadata and the complete folder/hash manifest for one operation |
+| `create_history(root_dir)` | Initialize storage and publish the first verified snapshot |
+| `update_history(root_dir, *, action="update")` | Compare the live tree with the latest successful entry and publish a new snapshot |
+| `revert_history(root_dir, entry_id)` | Restore a successful entry and publish the restored state as a new entry |
+
+`HistoryEntry` exposes these fields:
+
+| Field | Meaning |
+|---|---|
+| `entry_id` | Unique lowercase hexadecimal UUID; successful entries use it for both metadata and the snapshot |
+| `timestamp` | Aware UTC time of the operation |
+| `action` | Operation label: `create`, `update`, `revert`, or a custom update label |
+| `root_dir` | Absolute tracked directory path |
+| `folders` | Sorted relative folder manifest, including `.` and empty folders |
+| `files` | Sorted paths affected by the operation |
+| `status` | `success` for a restorable entry or `failure` for an audit record |
+| `changes` | Paths grouped under `added`, `deleted`, `modified`, and `moved` |
+| `hashes` | SHA-256 digests for the operation's complete file manifest; on success, they match the stored snapshot |
+| `target_entry_id` | Entry requested by a restoration, when applicable |
+| `error` | Restoration error recorded for a failed attempt, when available |
+
+The following example creates two versions, restores the first one, and then
+records a new update from the restored state:
+
+```python
+from pathlib import Path
+from tempfile import TemporaryDirectory
+
+from arcane.history import create_history, revert_history, update_history
+
+with TemporaryDirectory() as folder:
+    root = Path(folder)
+    notes = root / "notes.txt"
+    notes.write_text("version one", encoding="utf-8")
+
+    created = create_history(root)
+
+    notes.write_text("version two", encoding="utf-8")
+    (root / "new.txt").write_text("new file", encoding="utf-8")
+    updated = update_history(root)
+    assert updated.changes == {
+        "added": ["new.txt"],
+        "deleted": [],
+        "modified": ["notes.txt"],
+        "moved": [],
+    }
+
+    restored = revert_history(root, created.entry_id)
+    assert restored.target_entry_id == created.entry_id
+    assert notes.read_text(encoding="utf-8") == "version one"
+    assert not (root / "new.txt").exists()
+
+    notes.write_text("version three", encoding="utf-8")
+    following = update_history(root)
+    assert following.changes["modified"] == ["notes.txt"]
+```
+
+#### Storage and integrity
+
+History data is stored inside the tracked root:
+
+```text
+.arcane_history/
+├── entries/<entry_id>.json
+├── snapshots/<entry_id>/
+└── backups/<operation_id>/
+```
+
+- An entry JSON file records the operation and full manifest. Each successful
+  entry has a matching snapshot: a complete content copy that includes nested
+  and empty directories. Failure entries are audit records without restorable
+  snapshots.
+- Every file is verified against its SHA-256 digest before a stored snapshot is
+  used. Restoration also verifies the backup, target copy, and final live tree.
+- Existing entries and snapshots are never rewritten by later updates or
+  restorations. A restoration creates a new successful entry and snapshot.
+- Directories named `.arcane_history` are excluded at every tracked depth and
+  preserved during restoration. An ordinary file with that exact name is still
+  tracked. The root-level name is reserved for ARCANE storage.
+
+#### Failure recovery and limitations
+
+Updates publish metadata only after the new snapshot has been copied and
+verified. A failed update removes only its candidate snapshot and records a
+best-effort failure entry. Temporary metadata cleanup happens after publication,
+so a stale `.tmp` file does not invalidate an already published entry.
+
+Before changing live files, restoration creates and verifies a backup that
+includes unrecorded changes. If restoration or metadata publication fails,
+ARCANE attempts to recover that exact pre-operation state. The backup is kept
+under `backups/<operation_id>` after failure for inspection or manual recovery;
+if both restoration and recovery fail, `RuntimeError` reports its location.
+
+Known limitations:
+
+- Operations are not locked or atomic for the whole tree. Keep the live tree
+  and `.arcane_history` storage unchanged while a call is running.
+- Only regular files and directories are supported. Symbolic links, junctions,
+  reparse points, and other special filesystem entries are rejected.
+- Restoration does not preserve timestamps, permissions, ownership, or hard
+  link relationships.
+- Snapshots are full copies, storage grows with every successful operation,
+  and there is no pruning API.
+- Metadata publication requires a filesystem with hard-link support.
+- A preserved nested `.arcane_history` directory can prevent restoration from
+  removing its parent; ARCANE then rolls back and retains the backup.
 
 ### Search
 

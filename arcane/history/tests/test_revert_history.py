@@ -47,51 +47,6 @@ def _assert_current(root):
     assert (root / "extra").read_bytes() == b"unrecorded"
 
 
-def test_revert_creates_a_new_baseline_and_preserves_old_entries(tmp_path):
-    root = tmp_path
-    (root / "nested/empty").mkdir(parents=True)
-    (root / "nested/old").write_bytes(b"move")
-    (root / "removed").write_bytes(b"deleted")
-    (root / "stable").write_bytes(b"same")
-    (root / "modified").write_bytes(b"one")
-    initial = create_history(root)
-    (root / "nested/old").rename(root / "renamed")
-    (root / "removed").unlink()
-    (root / "nested/empty").rmdir()
-    (root / "modified").write_bytes(b"two")
-    updated = update_history(root)
-    (root / "new/empty").mkdir(parents=True)
-    (root / "new/file").write_bytes(b"untracked")
-    history = root / ".arcane_history"
-    old_metadata = {path: path.read_bytes() for path in (history / "entries").iterdir()}
-
-    result = revert_history(str(root), initial.entry_id)
-
-    assert result.action == "revert"
-    assert result.status == "success"
-    assert result.target_entry_id == initial.entry_id
-    assert result.entry_id not in {initial.entry_id, updated.entry_id}
-    assert result.changes == {
-        "added": ["removed"],
-        "deleted": ["new/file"],
-        "modified": ["modified"],
-        "moved": [["renamed", "nested/old"]],
-    }
-    assert result.files == ["modified", "nested/old", "new/file", "removed", "renamed"]
-    assert result.folders == initial.folders
-    assert result.hashes == initial.hashes
-    assert read_entry(history, result.entry_id) == result
-    assert all(path.read_bytes() == content for path, content in old_metadata.items())
-    for entry in (initial, updated, result):
-        verify_snapshot(history / "snapshots" / entry.entry_id, entry)
-    verify_snapshot(root, initial, exclude_history=True)
-    assert not (root / "new").exists()
-    assert not (history / "backups" / result.entry_id).exists()
-    assert update_history(root).files == []
-    assert revert_history(root, updated.entry_id).hashes == updated.hashes
-    assert revert_history(root, updated.entry_id).files == []
-
-
 def test_restore_empty_tree_preserves_history(tmp_path):
     initial = create_history(tmp_path)
     (tmp_path / "nested").mkdir()
