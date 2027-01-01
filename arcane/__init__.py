@@ -1,4 +1,4 @@
-"""arcane: a library to analyze, compare, search, and secure files and folders."""
+"""Tools to analyze, compare, search, secure, visualize, and version files."""
 
 from importlib.metadata import PackageNotFoundError, version
 

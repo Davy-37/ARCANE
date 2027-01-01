@@ -4,8 +4,8 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "arcane-filetools"
-version = "0.1.0"
-description = "A Python library to analyze, compare, search, and secure files and folders."
+version = "0.2.0"
+description = "A Python library to analyze, compare, search, secure, visualize, and version files and folders."
 readme = "README.md"
 requires-python = ">=3.10"
 license = "MIT"
@@ -15,7 +15,7 @@ authors = [
     { name = "Emilie Théotime" },
     { name = "Jean Novello" },
 ]
-keywords = ["files", "folders", "analysis", "comparison", "search", "security"]
+keywords = ["files", "folders", "analysis", "comparison", "search", "security", "visualization", "history"]
 classifiers = [
     "Development Status :: 3 - Alpha",
     "Intended Audience :: Developers",
