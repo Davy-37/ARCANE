@@ -1,4 +1,4 @@
-"""Tools to analyze, compare, search, secure, and visualize files and folders."""
+"""Tools to analyze, compare, search, secure, visualize, and version files."""
 
 from importlib.metadata import PackageNotFoundError, version
 

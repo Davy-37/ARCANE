@@ -15,7 +15,7 @@ authors = [
     { name = "Emilie Théotime" },
     { name = "Jean Novello" },
 ]
-keywords = ["files", "folders", "analysis", "comparison", "search", "security", "visualization"]
+keywords = ["files", "folders", "analysis", "comparison", "search", "security", "visualization", "history"]
 classifiers = [
     "Development Status :: 3 - Alpha",
     "Intended Audience :: Developers",
