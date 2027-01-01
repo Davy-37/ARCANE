@@ -8,6 +8,9 @@ project adheres to [Semantic Versioning](https://semver.org/).
 ## [Unreleased]
 
 ### Added
+- End-to-end coverage and user documentation for the `arcane.history` public
+  API, including verified create, update and restoration workflows, snapshot
+  preservation, failure recovery and filesystem limitations.
 - `visualize_tree()` in `arcane.visualization` to export directory trees as SVG
   graphs, with optional file sizes, types, subtree statistics, maximum depth
   and a directory-only display option.
