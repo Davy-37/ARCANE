@@ -10,6 +10,9 @@ project adheres to [Semantic Versioning](https://semver.org/).
 ## [0.2.0] - 2027-01-01
 
 ### Added
+- The `arcane.history` module with `create_history()`, `update_history()`,
+  `revert_history()` and the `HistoryEntry` class to track directory changes,
+  store verified snapshots and restore previous directory states.
 - End-to-end coverage and user documentation for the `arcane.history` public
   API, including verified create, update and restoration workflows, snapshot
   preservation, failure recovery and filesystem limitations.
